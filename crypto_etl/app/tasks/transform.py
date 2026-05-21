@@ -19,6 +19,7 @@ def transform(
 ) -> list[str]:
     if not raw_coins:
         raise AppError("Transform aborted: raw coin list is empty.")
+    
     verify_current(generation)
 
     processed_coins = []

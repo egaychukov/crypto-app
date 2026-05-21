@@ -1,6 +1,6 @@
 from coingecko_sdk import Coingecko
 
-from core.config import settings, Settings
+from ..core.config import settings, Settings
 
 
 client = Coingecko(
