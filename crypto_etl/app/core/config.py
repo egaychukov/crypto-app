@@ -35,6 +35,9 @@ class Settings(BaseSettings):
     LOAD_CONNECTION_BACKOFF_BASE: NonNegativeInt
     LOAD_CONNECTION_BACKOFF_MAX: NonNegativeInt
 
+    # logging
+    LOG_LEVEL: str
+
     model_config = SettingsConfigDict(
         env_file="../../.env",
         env_file_encoding="utf-8",
