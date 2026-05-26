@@ -1,3 +1,5 @@
+import logging
+
 import pydantic
 import sqlalchemy.exc
 from celery import shared_task, Task
@@ -12,6 +14,9 @@ from ..schemas.coin import Coin as CoinSchema
 from ..utils.backoff import get_backoff_countdown
 
 
+logger = logging.getLogger(__name__)
+
+
 @shared_task(
     bind=True,
     max_retries=settings.LOAD_MAX_RETRIES,
@@ -23,12 +28,14 @@ def load(
 ) -> None:
     try:
         verify_current(generation)
-
         if not json_coins:
-            raise AppError("Load aborted: incoming coin list is empty.")
+            raise AppError("Load aborted: incoming coin list is empty")
+        attempt = self.request.retries + 1
+        logger.info("Starting load (attempt %s)", attempt)
 
         coins = [CoinSchema.model_validate_json(coin).model_dump() for coin in json_coins]
         verify_current(generation)
+        logger.info("Validated %s coins for database insert", len(coins))
 
         with get_db() as session:
             stmt = insert(CoinModel).values(coins)
@@ -44,9 +51,12 @@ def load(
             session.execute(stmt)
             verify_current(generation)
             session.commit()
+        logger.info("Inserted %s coins into database", len(coins))
+
+        logger.info("Load completed (attempt %s)", attempt)
                 
-    except pydantic.ValidationError:
-        raise AppError("Incoming data did not pass validation")
+    except pydantic.ValidationError as ex:
+        raise AppError("Incoming data did not pass validation") from ex
 
     except sqlalchemy.exc.IntegrityError as ex:
         raise AppError("Data error in database") from ex
@@ -57,4 +67,12 @@ def load(
             base_seconds=settings.LOAD_CONNECTION_BACKOFF_BASE,
             max_seconds=settings.LOAD_CONNECTION_BACKOFF_MAX,
         )
-        self.retry(exc=AppError("Database temporarily unavailable"), countdown=countdown)
+        if self.request.retries < self.max_retries:
+            logger.warning(
+                "Database connection issues. Retrying in %s seconds",
+                countdown,
+            )
+        self.retry(
+            exc=AppError("Database temporarily unavailable"),
+            countdown=countdown,
+        )
