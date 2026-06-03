@@ -10,7 +10,6 @@ from ..services.gen import verify_current
 from ..clients.coingecko import get_gecko_client
 from ..utils.backoff import get_backoff_countdown
 
-
 logger = logging.getLogger(__name__)
 
 

@@ -10,7 +10,6 @@ from ..core.config import settings
 from ..services.gen import verify_current
 from ..schemas.coin import RawCoinData, Coin
 
-
 logger = logging.getLogger(__name__)
 
 

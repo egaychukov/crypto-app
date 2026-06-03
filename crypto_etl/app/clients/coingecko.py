@@ -2,12 +2,10 @@ from coingecko_sdk import Coingecko
 
 from ..core.config import settings, Settings
 
-
 client = Coingecko(
     environment=settings.GECKO_ENV,
     max_retries=0,
 )
-
 
 match settings.GECKO_ENV:
     case "demo":

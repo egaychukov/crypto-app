@@ -13,7 +13,6 @@ from ..models.coin import Coin as CoinModel
 from ..schemas.coin import Coin as CoinSchema
 from ..utils.backoff import get_backoff_countdown
 
-
 logger = logging.getLogger(__name__)
 
 
