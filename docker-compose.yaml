@@ -20,7 +20,6 @@ services:
       POSTGRES_DB: ${COIN_DB_NAME}
     volumes:
       - coin_db_data:/var/lib/postgresql
-      - ./db/init:/docker-entrypoint-initdb.d:ro
     restart: always
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]

@@ -1,19 +1,15 @@
 from datetime import datetime
 
-from sqlalchemy import PrimaryKeyConstraint
-from sqlalchemy.orm import Mapped
+from sqlalchemy.orm import Mapped, mapped_column
 
 from ..db.database import Base
 
 
 class Coin(Base):
     __tablename__ = "coins_by_max_cap"
-    __table_args__ = (
-        PrimaryKeyConstraint("snapshot_id", "id"),
-    )
 
-    snapshot_id: Mapped[int]
-    id: Mapped[str]
+    snapshot_id: Mapped[int] = mapped_column(primary_key=True)
+    id: Mapped[str] = mapped_column(primary_key=True)
     code: Mapped[str]
     name: Mapped[str]
     current_price: Mapped[float]
