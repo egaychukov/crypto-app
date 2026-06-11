@@ -20,13 +20,23 @@ services:
       POSTGRES_DB: ${COIN_DB_NAME}
     volumes:
       - coin_db_data:/var/lib/postgresql
-      - ./db/init:/docker-entrypoint-initdb.d:ro
     restart: always
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
       retries: 5
+
+  migrate_coin_db:
+    build: crypto_etl
+    container_name: migrate_coin_db
+    env_file: .env
+    working_dir: /code
+    command: alembic -c alembic/alembic.ini upgrade head
+    depends_on:
+      coin_database:
+        condition: service_healthy
+    restart: no
 
   celery_worker:
     build: crypto_etl
@@ -35,8 +45,8 @@ services:
     depends_on:
       redis:
         condition: service_healthy
-      coin_database:
-        condition: service_healthy
+      migrate_coin_db:
+        condition: service_completed_successfully
 
   celery_beat:
     build: crypto_etl
@@ -47,8 +57,8 @@ services:
     depends_on:
       redis:
         condition: service_healthy
-      coin_database:
-        condition: service_healthy
+      migrate_coin_db:
+        condition: service_completed_successfully
 
 
 volumes:

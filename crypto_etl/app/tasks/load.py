@@ -3,7 +3,6 @@ import logging
 import pydantic
 import sqlalchemy.exc
 from celery import shared_task, Task
-from sqlalchemy.dialects.postgresql import insert
 
 from ..db.database import get_db
 from ..core.config import settings
@@ -32,25 +31,15 @@ def load(
         attempt = self.request.retries + 1
         logger.info("Starting load (attempt %s)", attempt)
 
-        coins = [CoinSchema.model_validate_json(coin).model_dump() for coin in json_coins]
-        verify_current(generation)
-        logger.info("Validated %s coins for database insert", len(coins))
-
         with get_db() as session:
-            stmt = insert(CoinModel).values(coins)
-            stmt = stmt.on_conflict_do_update(
-                index_elements=["id"],
-                set_={
-                    "current_price": stmt.excluded.current_price,
-                    "market_cap": stmt.excluded.market_cap,
-                    "last_updated": stmt.excluded.last_updated,
-                    "etl_processed": stmt.excluded.etl_processed,
-                },
-            )
-            session.execute(stmt)
+            coins_to_add = []
+            for json_coin in json_coins:
+                coin = CoinSchema.model_validate_json(json_coin).model_dump() 
+                coins_to_add.append(CoinModel(**coin, snapshot_id=generation))
             verify_current(generation)
+            session.add_all(coins_to_add)
             session.commit()
-        logger.info("Inserted %s coins into database", len(coins))
+        logger.info("Inserted %s coins into database", len(json_coins))
 
         logger.info("Load completed (attempt %s)", attempt)
                 
