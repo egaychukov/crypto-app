@@ -60,6 +60,14 @@ services:
       migrate_coin_db:
         condition: service_completed_successfully
 
+  crypto_api:
+    build: crypto_api
+    container_name: crypto_api
+    env_file: .env
+    depends_on:
+      migrate_coin_db:
+        condition: service_completed_successfully
+
 
 volumes:
   redis_data:
